@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>REV COUNTER</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700;900&family=Barlow:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red:#E8252A; --red-dark:#B01A1E; --yellow:#F5C518;
+  --dark:#141414; --panel:#1A1A1A; --border:#2A2A2A;
+  --text:#E8E8E0; --muted:#666; --green:#2ECC71;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Barlow',sans-serif;color:var(--text);overflow:hidden;background:#0A0A0A}
+
+/* SCENERY */
+#scenery{position:fixed;inset:0;z-index:0;overflow:hidden}
+.scene{position:absolute;inset:0;opacity:0;transition:opacity 1.5s}
+.scene.active{opacity:1}
+
+/* GARAGE */
+#scene-garage{background:linear-gradient(180deg,#2A1F1A,#1A1208 60%,#0D0A06)}
+#scene-garage::before{content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 1px,transparent 1px,transparent 60px),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 1px,transparent 1px,transparent 60px)}
+.g-light{position:absolute;top:0;left:30%;width:40%;height:80%;
+  background:radial-gradient(ellipse at top,rgba(255,200,80,.07),transparent 70%)}
+
+/* CITY */
+#scene-city{background:linear-gradient(180deg,#050D1E,#0A1530 40%,#0D1020)}
+.city-stars{position:absolute;top:0;left:0;right:0;height:55%;
+  background:radial-gradient(1px 1px at 8% 15%,rgba(255,255,255,.9),transparent),
+  radial-gradient(1px 1px at 25% 8%,rgba(255,255,255,.6),transparent),
+  radial-gradient(1px 1px at 42% 22%,rgba(255,255,255,.8),transparent),
+  radial-gradient(1px 1px at 60% 5%,rgba(255,255,255,.7),transparent),
+  radial-gradient(1px 1px at 75% 18%,rgba(255,255,255,.5),transparent),
+  radial-gradient(1px 1px at 88% 12%,rgba(255,255,255,.9),transparent),
+  radial-gradient(2px 2px at 35% 40%,rgba(255,255,200,.4),transparent)}
+.city-moon{position:absolute;top:6%;right:8%;width:38px;height:38px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#FFFCE0,#E8DFA0);
+  box-shadow:0 0 20px 8px rgba(255,250,180,.15)}
+.city-buildings{position:absolute;bottom:18%;left:0;right:0;display:flex;align-items:flex-end;gap:2px;padding:0 8px}
+.building{background:#0A1525;border:1px solid #1A2540;position:relative;flex-shrink:0}
+.building::after{content:'';position:absolute;inset:3px;
+  background:repeating-linear-gradient(180deg,transparent 0,transparent 7px,rgba(255,200,80,.08) 7px,rgba(255,200,80,.08) 8px),
+  repeating-linear-gradient(90deg,transparent 0,transparent 10px,rgba(255,200,80,.05) 10px,rgba(255,200,80,.05) 11px)}
+.city-road{position:absolute;bottom:0;left:0;right:0;height:18%;background:#0E0E0E;border-top:3px solid #1A1A1A}
+.city-road::after{content:'';position:absolute;top:50%;left:0;right:0;height:3px;
+  background:repeating-linear-gradient(90deg,var(--yellow) 0,var(--yellow) 28px,transparent 28px,transparent 56px);transform:translateY(-50%)}
+.city-lamp{position:absolute;bottom:18%;width:4px;background:#444}
+.city-lamp::after{content:'';position:absolute;top:-10px;left:-10px;width:24px;height:8px;
+  background:rgba(255,220,100,.6);border-radius:50%;box-shadow:0 0 18px 10px rgba(255,200,80,.12)}
+
+/* HIGHWAY */
+#scene-highway{background:linear-gradient(180deg,#5EA8D0,#87CEEB 25%,#6BA86B 58%,#4A7A4A 72%,#1A1A1A)}
+.hw-sun{position:absolute;top:6%;right:12%;width:55px;height:55px;border-radius:50%;
+  background:radial-gradient(circle,#FFFAAA,#FFD700);box-shadow:0 0 50px 25px rgba(255,215,0,.25)}
+.hw-cloud{position:absolute;background:rgba(255,255,255,.88);border-radius:40px;animation:cloudDrift linear infinite}
+.hw-mountains{position:absolute;bottom:28%;left:0;right:0;height:28%;background:#4A6A4A;
+  clip-path:polygon(0% 100%,5% 35%,14% 75%,24% 5%,36% 60%,48% 8%,60% 50%,72% 12%,84% 62%,92% 22%,100% 55%,100% 100%)}
+.hw-grass{position:absolute;bottom:28%;left:0;right:0;height:6%;background:#5A8A5A}
+.hw-road{position:absolute;bottom:0;left:0;right:0;height:30%;background:#2A2A2A;border-top:5px solid #3A3A3A}
+.hw-road::before{content:'';position:absolute;top:40%;left:0;right:0;height:5px;
+  background:repeating-linear-gradient(90deg,var(--yellow) 0,var(--yellow) 38px,transparent 38px,transparent 76px);
+  animation:roadScroll .9s linear infinite}
+@keyframes cloudDrift{from{transform:translateX(110vw)}to{transform:translateX(-250px)}}
+@keyframes roadScroll{to{background-position:76px 0}}
+
+/* CIRCUIT */
+#scene-circuit{background:radial-gradient(ellipse at 50% 30%,#1A0530,#0A0218 60%,#050010)}
+.circuit-lights{position:absolute;top:0;left:0;right:0;height:4px;
+  background:repeating-linear-gradient(90deg,var(--red) 0,var(--red) 18px,transparent 18px,transparent 36px,#22BB44 36px,#22BB44 54px,transparent 54px,transparent 72px);
+  animation:lightRun .35s linear infinite}
+@keyframes lightRun{to{background-position:72px 0}}
+.circuit-grandstand{position:absolute;bottom:34%;left:8%;width:84%;height:28%;
+  background:#12122A;border:2px solid rgba(32,32,64,.54);border-radius:4px;overflow:hidden}
+.circuit-grandstand::after{content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,rgba(255,0,0,.08) 0,rgba(255,0,0,.08) 3px,rgba(255,255,255,.03) 3px,rgba(255,255,255,.03) 6px)}
+.circuit-fans{position:absolute;bottom:0;left:0;right:0;height:32%;display:flex;justify-content:space-around;align-items:flex-end;padding:0 8px;font-size:.9rem}
+.circuit-track{position:absolute;bottom:0;left:0;right:0;height:36%;background:#1A1A1A;border-top:6px solid #2A2A2A}
+.circuit-track::before{content:'';position:absolute;top:40%;left:0;right:0;height:4px;
+  background:repeating-linear-gradient(90deg,white 0,white 28px,transparent 28px,transparent 56px);
+  animation:roadScroll .35s linear infinite}
+.podium-flag{position:absolute;font-size:1.4rem;animation:flagWave .9s ease-in-out infinite alternate}
+@keyframes flagWave{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+
+/* CAR SHOW */
+#scene-carshow{background:linear-gradient(180deg,#F0EAD6,#EAD9BB 55%,#D8C4A0)}
+.cs-ceiling{position:absolute;top:0;left:0;right:0;height:18%;background:#D8C8A8;border-bottom:3px solid #C8B494}
+.cs-banner{position:absolute;top:16px;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:1.4rem;letter-spacing:.18em;
+  color:#8B1A00;text-shadow:0 2px 4px rgba(0,0,0,.15)}
+.cs-spotlight{position:absolute;top:18%;width:70px;
+  background:linear-gradient(180deg,rgba(255,240,180,.5),rgba(255,240,180,.05) 80%,transparent);
+  clip-path:polygon(25% 0%,75% 0%,100% 100%,0% 100%);
+  animation:spotSway 3s ease-in-out infinite alternate}
+@keyframes spotSway{from{transform-origin:top center;transform:rotate(-10deg)}to{transform-origin:top center;transform:rotate(10deg)}}
+.cs-floor{position:absolute;bottom:0;left:0;right:0;height:40%;background:linear-gradient(0deg,#C0A880,#D4BCA0)}
+.cs-floor::before{content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.25) 0,rgba(255,255,255,.25) 1px,transparent 1px,transparent 60px),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.25) 0,rgba(255,255,255,.25) 1px,transparent 1px,transparent 60px)}
+.cs-crowd{position:absolute;bottom:41%;left:5%;font-size:1rem}
+
+/* ROAD SPEED OVERLAY */
+#road-overlay{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(180deg,transparent 0,transparent 46px,rgba(255,255,255,.02) 46px,rgba(255,255,255,.02) 48px);
+  animation:roadOverlay .8s linear infinite;opacity:0;transition:opacity .5s}
+@keyframes roadOverlay{to{background-position:0 96px}}
+
+/* APP */
+#app{position:relative;z-index:2;display:flex;height:100vh}
+
+/* SIDEBAR */
+#sidebar{width:265px;min-width:210px;background:rgba(10,10,10,.93);backdrop-filter:blur(10px);
+  border-right:2px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+#sidebar-header{padding:13px 15px;border-bottom:2px solid var(--border);background:rgba(6,6,6,.8)}
+#sidebar-header h2{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:1rem;
+  letter-spacing:.15em;text-transform:uppercase;color:var(--yellow)}
+#sidebar-header p{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+#scene-selector{padding:9px 11px;border-bottom:2px solid var(--border)}
+#scene-selector p{font-size:.58rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+#scene-buttons{display:flex;flex-wrap:wrap;gap:4px}
+.scene-btn{padding:3px 7px;border:1.5px solid var(--border);border-radius:3px;background:transparent;
+  color:var(--muted);font-size:.62rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:all .15s}
+.scene-btn:hover{border-color:var(--yellow);color:var(--yellow)}
+.scene-btn.active{border-color:var(--red);color:var(--red);background:rgba(232,37,42,.08)}
+#upgrades-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.upgrade-card{background:rgba(18,18,18,.92);border:1.5px solid var(--border);border-radius:5px;
+  padding:9px 11px;cursor:pointer;transition:all .15s;user-select:none;position:relative;overflow:hidden}
+.upgrade-card:active{transform:scale(.97)}
+.upgrade-card.affordable{border-color:var(--red);background:rgba(28,8,8,.92)}
+.upgrade-card.affordable:hover{background:rgba(40,12,12,.92);border-color:var(--yellow)}
+.upgrade-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red);opacity:0;transition:opacity .15s}
+.upgrade-card.affordable::before{opacity:1}
+.upgrade-top{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.upgrade-icon{font-size:1.2rem;line-height:1}
+.upgrade-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.85rem;
+  letter-spacing:.05em;text-transform:uppercase;flex:1}
+.upgrade-count{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:.95rem;color:var(--yellow)}
+.upgrade-desc{font-size:.6rem;color:var(--muted);letter-spacing:.03em;line-height:1.3}
+.upgrade-cost{font-size:.7rem;color:var(--red);font-weight:600;margin-top:2px}
+.upgrade-card.affordable .upgrade-cost{color:var(--green)}
+
+/* MAIN */
+#main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:14px;position:relative;overflow:hidden}
+#env-label{position:absolute;top:13px;left:50%;transform:translateX(-50%);
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:clamp(.85rem,1.8vw,1.1rem);
+  letter-spacing:.22em;text-transform:uppercase;color:var(--red);white-space:nowrap;
+  text-shadow:0 0 18px rgba(232,37,42,.45),0 1px 3px rgba(0,0,0,.9)}
+#combo-display{position:absolute;top:13px;right:14px;font-family:'Barlow Condensed',sans-serif;
+  font-weight:900;font-size:1rem;color:var(--yellow);text-shadow:0 0 10px rgba(245,197,24,.5);
+  opacity:0;transition:opacity .3s;text-align:right}
+#combo-display.active{opacity:1}
+#combo-bar-bg{width:65px;height:3px;background:var(--border);border-radius:2px;margin-top:2px;margin-left:auto}
+#combo-bar-fill{height:100%;background:var(--yellow);border-radius:2px;transition:width .1s}
+
+#car-display{width:100%;max-width:310px;margin-bottom:8px}
+#car-svg{width:100%;height:auto;filter:drop-shadow(0 8px 20px rgba(232,37,42,.3));animation:carBob 3s ease-in-out infinite}
+@keyframes carBob{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(-5px) rotate(.4deg)}}
+#car-svg.revving{animation:carRevAnim .13s ease-out}
+@keyframes carRevAnim{0%{transform:scale(1)}45%{transform:translateY(-9px) scale(1.025)}100%{transform:translateY(0) scale(1)}}
+
+#score-display{text-align:center;margin-bottom:12px}
+#score-label{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+#score-value{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:clamp(2rem,5vw,3.2rem);
+  color:var(--yellow);line-height:1;text-shadow:0 0 28px rgba(245,197,24,.3);transition:transform .06s}
+#score-value.bump{transform:scale(1.07)}
+#per-second{font-size:.72rem;color:var(--green);margin-top:2px;font-weight:600;letter-spacing:.05em}
+
+#game-row{display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,32px)}
+
+#rev-btn{position:relative;width:clamp(118px,19vw,172px);height:clamp(118px,19vw,172px);
+  border-radius:50%;border:none;cursor:pointer;
+  background:radial-gradient(circle at 35% 35%,#FF5A5F,var(--red) 52%,var(--red-dark));
+  box-shadow:0 0 0 5px #1E0808,0 0 0 9px var(--red-dark),0 8px 32px rgba(232,37,42,.5),0 16px 44px rgba(0,0,0,.55);
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:clamp(.9rem,2.2vw,1.25rem);
+  letter-spacing:.15em;text-transform:uppercase;color:white;text-shadow:0 2px 4px rgba(0,0,0,.5);
+  transition:transform .08s,box-shadow .08s;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+#rev-btn::before{content:'';position:absolute;top:10%;left:14%;width:38%;height:28%;
+  background:rgba(255,255,255,.17);border-radius:50%;transform:rotate(-30deg);pointer-events:none}
+#rev-btn:active{transform:scale(.91);box-shadow:0 0 0 5px #1E0808,0 0 0 9px var(--red-dark),0 3px 14px rgba(232,37,42,.35),0 6px 20px rgba(0,0,0,.5)}
+
+#tachometer-wrap{width:clamp(148px,22vw,208px);height:clamp(148px,22vw,208px);flex-shrink:0}
+#tach-svg{width:100%;height:100%}
+
+.particle{position:absolute;pointer-events:none;font-family:'Barlow Condensed',sans-serif;
+  font-weight:900;font-size:1.1rem;color:var(--yellow);z-index:100;animation:floatUp .75s ease-out forwards}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-55px) scale(.5)}}
+
+@media(max-width:660px){#sidebar{width:190px;min-width:160px}}
+@media(max-width:450px){
+  #app{flex-direction:column-reverse}
+  #sidebar{width:100%;height:37vh;border-right:none;border-top:2px solid var(--border)}
+  #upgrades-list{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:5px}
+  .upgrade-card{min-width:122px}
+  #main{height:63vh;padding:8px}
+  #car-display{max-width:185px;margin-bottom:4px}
+  #tachometer-wrap{width:118px;height:118px}
+  #rev-btn{width:108px;height:108px}
+  #game-row{gap:10px}
+}
+</style>
+</head>
+<body>
+
+<div id="scenery">
+  <div id="scene-garage" class="scene active"><div class="g-light"></div></div>
+  <div id="scene-city" class="scene">
+    <div class="city-stars"></div><div class="city-moon"></div>
+    <div class="city-buildings" id="city-buildings"></div>
+    <div class="city-road"></div>
+    <div class="city-lamp" style="left:12%;bottom:18%;height:75px"></div>
+    <div class="city-lamp" style="left:35%;bottom:18%;height:86px"></div>
+    <div class="city-lamp" style="left:60%;bottom:18%;height:78px"></div>
+    <div class="city-lamp" style="left:82%;bottom:18%;height:82px"></div>
+  </div>
+  <div id="scene-highway" class="scene">
+    <div class="hw-sun"></div>
+    <div class="hw-cloud" style="top:10%;height:26px;width:88px;animation-duration:30s;animation-delay:-6s"></div>
+    <div class="hw-cloud" style="top:18%;height:18px;width:60px;animation-duration:40s;animation-delay:-18s"></div>
+    <div class="hw-cloud" style="top:7%;height:20px;width:72px;animation-duration:24s;animation-delay:-10s"></div>
+    <div class="hw-mountains"></div><div class="hw-grass"></div><div class="hw-road"></div>
+  </div>
+  <div id="scene-circuit" class="scene">
+    <div class="circuit-lights"></div>
+    <div class="circuit-grandstand">
+      <span class="podium-flag" style="top:6px;left:12px">🏁</span>
+      <span class="podium-flag" style="top:6px;right:12px;animation-delay:.35s">🏁</span>
+      <div class="circuit-fans">🧑🧑🏻🧑🏼🧑🏽🧑🏾🧑🏿🧑🧑🏻🧑🏼🧑🏽🧑🏾🧑🏿</div>
+    </div>
+    <div class="circuit-track"></div>
+  </div>
+  <div id="scene-carshow" class="scene">
+    <div class="cs-ceiling"></div>
+    <div class="cs-banner">✦ INTERNATIONAL AUTO SHOW 2025 ✦</div>
+    <div class="cs-spotlight" style="left:15%;height:55%"></div>
+    <div class="cs-spotlight" style="left:45%;height:65%;animation-direction:alternate-reverse"></div>
+    <div class="cs-spotlight" style="left:73%;height:50%;animation-delay:1s"></div>
+    <div class="cs-crowd">👏🧑‍🤝‍🧑👏👥👏🧑‍🤝‍🧑👏👥👏🧑‍🤝‍🧑👏</div>
+    <div class="cs-floor"></div>
+  </div>
+</div>
+
+<div id="road-overlay"></div>
+
+<div id="app">
+  <aside id="sidebar">
+    <div id="sidebar-header"><h2>🏁 Garage</h2><p>Auto-Rev Upgrades</p></div>
+    <div id="scene-selector">
+      <p>📍 Scenery</p>
+      <div id="scene-buttons">
+        <button class="scene-btn active" data-scene="garage">🔧 Garage</button>
+        <button class="scene-btn" data-scene="city">🌆 City</button>
+        <button class="scene-btn" data-scene="highway">🛣️ Highway</button>
+        <button class="scene-btn" data-scene="circuit">🏁 Circuit</button>
+        <button class="scene-btn" data-scene="carshow">✨ Car Show</button>
+      </div>
+    </div>
+    <div id="upgrades-list"></div>
+  </aside>
+
+  <main id="main">
+    <div id="env-label">⚡ REV COUNTER</div>
+    <div id="combo-display">
+      <div id="combo-text">×1 COMBO</div>
+      <div id="combo-bar-bg"><div id="combo-bar-fill"></div></div>
+    </div>
+
+    <div id="car-display">
+      <svg id="car-svg" viewBox="0 0 400 180" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="200" cy="168" rx="158" ry="9" fill="rgba(0,0,0,0.45)"/>
+        <rect x="40" y="110" width="320" height="45" rx="8" fill="#C0392B"/>
+        <path d="M100,110 L120,60 Q140,45 180,42 L230,42 Q265,42 280,58 L300,110 Z" fill="#C0392B"/>
+        <path d="M125,107 L140,65 Q155,52 185,50 L225,50 Q255,50 268,64 L282,107 Z" fill="#A93226"/>
+        <path d="M130,105 L148,66 Q162,54 190,52 L220,52 Q242,52 254,64 L270,105 Z" fill="#1A3A4A" opacity="0.88"/>
+        <path d="M140,100 L155,68 Q168,56 195,54 L185,100 Z" fill="rgba(255,255,255,0.1)"/>
+        <line x1="198" y1="110" x2="198" y2="153" stroke="#A93226" stroke-width="2"/>
+        <line x1="155" y1="110" x2="155" y2="153" stroke="#A93226" stroke-width="1.5" opacity="0.5"/>
+        <line x1="245" y1="110" x2="245" y2="153" stroke="#A93226" stroke-width="1.5" opacity="0.5"/>
+        <rect x="165" y="128" width="18" height="4" rx="2" fill="#888"/>
+        <rect x="215" y="128" width="18" height="4" rx="2" fill="#888"/>
+        <rect x="42" y="125" width="316" height="4" rx="2" fill="rgba(232,37,42,0.4)"/>
+        <rect x="330" y="115" width="28" height="30" rx="4" fill="#1A1A1A"/>
+        <rect x="334" y="119" width="20" height="4" rx="2" fill="#333"/>
+        <rect x="334" y="126" width="20" height="4" rx="2" fill="#333"/>
+        <rect x="334" y="133" width="20" height="4" rx="2" fill="#333"/>
+        <rect x="340" y="110" width="20" height="12" rx="3" fill="#FFFACD" opacity="0.9"/>
+        <ellipse cx="350" cy="116" rx="14" ry="7" fill="rgba(255,250,200,0.12)"/>
+        <rect x="42" y="115" width="20" height="25" rx="3" fill="#1A1A1A"/>
+        <rect x="42" y="116" width="18" height="10" rx="2" fill="#E74C3C" opacity="0.85"/>
+        <rect x="335" y="147" width="28" height="8" rx="3" fill="#888"/>
+        <rect x="37" y="147" width="28" height="8" rx="3" fill="#888"/>
+        <circle cx="300" cy="155" r="22" fill="#1A1A1A"/>
+        <circle cx="300" cy="155" r="17" fill="#222"/>
+        <circle cx="300" cy="155" r="10" fill="#333"/>
+        <circle cx="300" cy="155" r="5" fill="#555"/>
+        <line x1="300" y1="138" x2="300" y2="172" stroke="#444" stroke-width="2.5"/>
+        <line x1="283" y1="155" x2="317" y2="155" stroke="#444" stroke-width="2.5"/>
+        <line x1="288" y1="143" x2="312" y2="167" stroke="#444" stroke-width="2"/>
+        <line x1="288" y1="167" x2="312" y2="143" stroke="#444" stroke-width="2"/>
+        <circle cx="105" cy="155" r="22" fill="#1A1A1A"/>
+        <circle cx="105" cy="155" r="17" fill="#222"/>
+        <circle cx="105" cy="155" r="10" fill="#333"/>
+        <circle cx="105" cy="155" r="5" fill="#555"/>
+        <line x1="105" y1="138" x2="105" y2="172" stroke="#444" stroke-width="2.5"/>
+        <line x1="88" y1="155" x2="122" y2="155" stroke="#444" stroke-width="2.5"/>
+        <line x1="93" y1="143" x2="117" y2="167" stroke="#444" stroke-width="2"/>
+        <line x1="93" y1="167" x2="117" y2="143" stroke="#444" stroke-width="2"/>
+        <rect x="42" y="148" width="18" height="6" rx="3" fill="#666"/>
+        <circle cx="28" cy="151" r="5" fill="#777" opacity="0.35">
+          <animate attributeName="cx" values="28;8;-2" dur="1.2s" repeatCount="indefinite"/>
+          <animate attributeName="r" values="3;7;1" dur="1.2s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.35;0.1;0" dur="1.2s" repeatCount="indefinite"/>
+        </circle>
+        <rect x="186" y="115" width="28" height="20" rx="3" fill="white" opacity="0.9"/>
+        <text x="200" y="129" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="900" font-size="14" fill="#C0392B">42</text>
+      </svg>
+    </div>
+
+    <div id="score-display">
+      <div id="score-label">🏆 Total Revs</div>
+      <div id="score-value">0</div>
+      <div id="per-second">+0.0 revs/sec</div>
+    </div>
+
+    <div id="game-row">
+      <button id="rev-btn" aria-label="Rev the engine">REV!</button>
+
+      <!-- CIRCULAR TACHOMETER -->
+      <div id="tachometer-wrap">
+        <svg id="tach-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="tachBg" cx="50%" cy="40%" r="60%">
+              <stop offset="0%" stop-color="#222"/><stop offset="100%" stop-color="#0D0D0D"/>
+            </radialGradient>
+            <radialGradient id="innerGrad" cx="45%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#1A1A1A"/><stop offset="100%" stop-color="#080808"/>
+            </radialGradient>
+            <filter id="needleGlow">
+              <feGaussianBlur stdDeviation="1.5" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Outer bezel -->
+          <circle cx="100" cy="100" r="98" fill="#0A0A0A" stroke="#3A3A3A" stroke-width="2"/>
+          <circle cx="100" cy="100" r="92" fill="url(#tachBg)" stroke="#222" stroke-width="1"/>
+          <!-- Chrome ring -->
+          <circle cx="100" cy="100" r="91" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+
+          <!-- Background track arc (260 degrees) r=72, circ=452.4, 260/360*452.4=326.4 -->
+          <circle cx="100" cy="100" r="72" fill="none" stroke="#1C1C1C" stroke-width="11"
+            stroke-dasharray="326.4 126" stroke-dashoffset="0"
+            transform="rotate(130 100 100)"/>
+
+          <!-- Redline zone always-dim (top 15% = 49 of 326) -->
+          <circle cx="100" cy="100" r="72" fill="none" stroke="#3A0808" stroke-width="11"
+            stroke-dasharray="49 403"
+            stroke-dashoffset="-277.4"
+            transform="rotate(130 100 100)"/>
+
+          <!-- Active fill arc — updated by JS -->
+          <circle id="tach-arc" cx="100" cy="100" r="72" fill="none" stroke="#22CC44" stroke-width="11"
+            stroke-dasharray="0 452.4" stroke-linecap="round"
+            transform="rotate(130 100 100)"/>
+
+          <!-- Tick marks, drawn by JS -->
+          <g id="tach-ticks"></g>
+
+          <!-- Inner face -->
+          <circle cx="100" cy="100" r="57" fill="#0A0A0A" stroke="#1A1A1A" stroke-width="1"/>
+          <circle cx="100" cy="100" r="52" fill="url(#innerGrad)"/>
+
+          <!-- Labels -->
+          <text x="100" y="78" text-anchor="middle" font-family="Barlow Condensed,sans-serif"
+            font-size="6.5" fill="#444" letter-spacing="2">REV METER</text>
+
+          <!-- Needle -->
+          <g id="tach-needle" transform="rotate(-130 100 100)">
+            <polygon points="100,50 97.5,97 102.5,97" fill="#E8252A" filter="url(#needleGlow)"/>
+            <circle cx="100" cy="100" r="7" fill="#222" stroke="#444" stroke-width="1.5"/>
+            <circle cx="100" cy="100" r="3.5" fill="#E8252A"/>
+          </g>
+
+          <!-- Centre readout -->
+          <text id="tach-pct" x="100" y="112" text-anchor="middle"
+            font-family="Barlow Condensed,sans-serif" font-weight="900" font-size="20" fill="#F5C518">0</text>
+          <text x="100" y="123" text-anchor="middle"
+            font-family="Barlow Condensed,sans-serif" font-size="6" fill="#444" letter-spacing="1">% REV</text>
+        </svg>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// Build city buildings
+(function(){
+  var cb=document.getElementById('city-buildings');
+  for(var i=0;i<24;i++){
+    var w=22+Math.random()*42,h=55+Math.random()*185;
+    var b=document.createElement('div');
+    b.className='building';
+    b.style.cssText='width:'+w+'px;height:'+h+'px;';
+    cb.appendChild(b);
+  }
+})();
+
+// Build tach ticks
+(function(){
+  var g=document.getElementById('tach-ticks');
+  var SWEEP=260,START=130;
+  for(var i=0;i<=10;i++){
+    var ang=(START+(SWEEP/10)*i)*Math.PI/180;
+    var major=(i%2===0);
+    var r1=major?80:83,r2=major?89:87;
+    var x1=100+r1*Math.cos(ang),y1=100+r1*Math.sin(ang);
+    var x2=100+r2*Math.cos(ang),y2=100+r2*Math.sin(ang);
+    var line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',x1);line.setAttribute('y1',y1);
+    line.setAttribute('x2',x2);line.setAttribute('y2',y2);
+    line.setAttribute('stroke',i>=8?'#CC2222':'#3A3A3A');
+    line.setAttribute('stroke-width',major?'2':'1');
+    g.appendChild(line);
+    if(major){
+      var lx=100+73*Math.cos(ang),ly=100+73*Math.sin(ang);
+      var t=document.createElementNS('http://www.w3.org/2000/svg','text');
+      t.setAttribute('x',lx);t.setAttribute('y',ly);
+      t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','middle');
+      t.setAttribute('font-family','Barlow Condensed,sans-serif');
+      t.setAttribute('font-size','7');
+      t.setAttribute('fill',i>=8?'#CC2222':'#555');
+      t.textContent=i;
+      g.appendChild(t);
+    }
+  }
+})();
+
+// UPGRADES
+var UPGRADES=[
+  {id:'mechanic', name:'Mechanic',     icon:'🔧',desc:'A mechanic taps the hood once per second.',   baseCost:15,     mult:1.15,rps:0.1,  count:0},
+  {id:'turbo',    name:'Turbo Kit',    icon:'💨',desc:'Turbocharges your passive rev rate.',          baseCost:100,    mult:1.15,rps:0.5,  count:0},
+  {id:'nitrous',  name:'Nitrous',      icon:'⚗️', desc:'N₂O injection — serious boost.',             baseCost:500,    mult:1.15,rps:2,    count:0},
+  {id:'pitstop',  name:'Pit Crew',     icon:'🏎️',desc:'A full crew works the engine round the clock.',baseCost:2000,   mult:1.15,rps:8,    count:0},
+  {id:'factory',  name:'Race Factory', icon:'🏭',desc:'An entire racing factory in your name.',      baseCost:10000,  mult:1.15,rps:30,   count:0},
+  {id:'ai',       name:'AI Driver',    icon:'🤖',desc:'Artificial intelligence floors the throttle.',baseCost:75000,  mult:1.15,rps:150,  count:0},
+  {id:'rocket',   name:'Rocket Car',   icon:'🚀',desc:'Attaches rockets. Extremely fast.',           baseCost:500000, mult:1.15,rps:800,  count:0},
+];
+
+var score=0,revsPerSec=0,revLevel=0,combo=1,comboTimer=0;
+var COMBO_DECAY=2.5,COMBO_MAX=10;
+var currentScene='garage';
+
+// Save/Load
+function save(){
+  try{localStorage.setItem('rc3',JSON.stringify({
+    score:score,upgrades:UPGRADES.map(function(u){return u.count}),
+    scene:currentScene,savedAt:Date.now()
+  }));}catch(e){}
+}
+function load(){
+  try{
+    var raw=localStorage.getItem('rc3');
+    if(!raw)return;
+    var d=JSON.parse(raw);
+    score=d.score||0;
+    if(d.upgrades)d.upgrades.forEach(function(c,i){if(UPGRADES[i])UPGRADES[i].count=c;});
+    if(d.scene){currentScene=d.scene;}
+    calcRPS();
+    var elapsed=Math.min((Date.now()-(d.savedAt||Date.now()))/1000,3600);
+    var earned=revsPerSec*elapsed;
+    score+=earned;
+    if(earned>1)setTimeout(function(){alert('Welcome back! You earned '+fmt(earned)+' revs while away! 🏁');},600);
+  }catch(e){}
+}
+function calcRPS(){revsPerSec=UPGRADES.reduce(function(s,u){return s+u.rps*u.count;},0);}
+function getCost(u){return Math.floor(u.baseCost*Math.pow(u.mult,u.count));}
+function fmt(n){
+  if(n>=1e12)return (n/1e12).toFixed(2)+'T';
+  if(n>=1e9) return (n/1e9).toFixed(2)+'B';
+  if(n>=1e6) return (n/1e6).toFixed(2)+'M';
+  if(n>=1e3) return (n/1e3).toFixed(1)+'K';
+  return Math.floor(n).toLocaleString();
+}
+
+// Scenes
+var SCENE_LABELS={
+  garage:'🔧 Backstreet Garage',city:'🌆 City Night Cruise',
+  highway:'🛣️ Open Highway',circuit:'🏁 Race Circuit',carshow:'✨ International Auto Show'
+};
+function setScene(id,doSave){
+  document.querySelectorAll('.scene').forEach(function(s){s.classList.remove('active');});
+  var el=document.getElementById('scene-'+id);
+  if(el)el.classList.add('active');
+  document.querySelectorAll('.scene-btn').forEach(function(b){b.classList.toggle('active',b.dataset.scene===id);});
+  currentScene=id;
+  document.getElementById('env-label').textContent=SCENE_LABELS[id]||id;
+  if(doSave!==false)save();
+}
+document.getElementById('scene-buttons').addEventListener('click',function(e){
+  var btn=e.target.closest('.scene-btn');
+  if(btn)setScene(btn.dataset.scene);
+});
+
+// Upgrades
+function buildCards(){
+  var list=document.getElementById('upgrades-list');
+  list.innerHTML='';
+  UPGRADES.forEach(function(u){
+    var card=document.createElement('div');
+    card.className='upgrade-card';card.id='upg-'+u.id;
+    card.innerHTML='<div class="upgrade-top"><span class="upgrade-icon">'+u.icon+'</span><span class="upgrade-name">'+u.name+'</span><span class="upgrade-count" id="cnt-'+u.id+'">×0</span></div><div class="upgrade-desc">'+u.desc+'</div><div class="upgrade-cost" id="cost-'+u.id+'"></div>';
+    card.addEventListener('click',function(){buyUpgrade(u);});
+    card.addEventListener('touchend',function(e){e.preventDefault();buyUpgrade(u);});
+    list.appendChild(card);
+  });
+}
+function updateCards(){
+  UPGRADES.forEach(function(u){
+    var cost=getCost(u);
+    var card=document.getElementById('upg-'+u.id);
+    document.getElementById('cnt-'+u.id).textContent='×'+u.count;
+    document.getElementById('cost-'+u.id).textContent='Cost: '+fmt(cost);
+    card.classList.toggle('affordable',score>=cost);
+  });
+}
+function buyUpgrade(u){
+  var cost=getCost(u);
+  if(score<cost)return;
+  score-=cost;u.count++;calcRPS();updateCards();save();
+}
+
+// Click
+var carSvg=document.getElementById('car-svg');
+var scoreEl=document.getElementById('score-value');
+var rpsEl=document.getElementById('per-second');
+var comboDisplay=document.getElementById('combo-display');
+var comboText=document.getElementById('combo-text');
+var comboBarFill=document.getElementById('combo-bar-fill');
+
+function handleClick(){
+  combo=Math.min(combo+0.5,COMBO_MAX);
+  comboTimer=COMBO_DECAY;
+  comboDisplay.classList.add('active');
+  var earned=Math.ceil(combo);
+  score+=earned;
+  revLevel=Math.min(revLevel+22,100);
+  scoreEl.classList.remove('bump');void scoreEl.offsetWidth;scoreEl.classList.add('bump');
+  setTimeout(function(){scoreEl.classList.remove('bump');},100);
+  carSvg.classList.remove('revving');void carSvg.offsetWidth;carSvg.classList.add('revving');
+  setTimeout(function(){carSvg.classList.remove('revving');},200);
+  spawnParticle(earned>1?'+'+earned:'+1');
+}
+function spawnParticle(text){
+  var p=document.createElement('div');p.className='particle';p.textContent=text;
+  var main=document.getElementById('main');
+  var btn=document.getElementById('rev-btn');
+  var br=btn.getBoundingClientRect(),mr=main.getBoundingClientRect();
+  p.style.left=(br.left-mr.left+br.width/2+(Math.random()-.5)*50)+'px';
+  p.style.top=(br.top-mr.top-10)+'px';
+  main.appendChild(p);
+  setTimeout(function(){p.remove();},750);
+}
+document.getElementById('rev-btn').addEventListener('click',handleClick);
+document.getElementById('rev-btn').addEventListener('touchend',function(e){e.preventDefault();handleClick();});
+
+// Tachometer
+var tachNeedle=document.getElementById('tach-needle');
+var tachArc=document.getElementById('tach-arc');
+var tachPct=document.getElementById('tach-pct');
+var CIRC=2*Math.PI*72; // 452.4
+var ARC_LEN=CIRC*260/360; // 326.4
+
+function updateTach(pct){
+  var p=Math.max(0,Math.min(100,pct));
+  var filled=ARC_LEN*p/100;
+  var color=p<60?'#22CC44':p<85?'#F5C518':'#E8252A';
+  tachArc.setAttribute('stroke',color);
+  tachArc.setAttribute('stroke-dasharray',filled+' '+(CIRC+10));
+  // Needle: -130deg = 0%, +130deg = 100% → total swing 260deg
+  var angle=-130+(260*p/100);
+  tachNeedle.setAttribute('transform','rotate('+angle+' 100 100)');
+  tachPct.textContent=Math.round(p);
+  tachPct.setAttribute('fill',color);
+}
+
+// Game loop
+var lastTime=performance.now(),saveTimer=0,currentRevDisplay=0;
+function gameLoop(now){
+  var dt=Math.min((now-lastTime)/1000,0.1);lastTime=now;
+  score+=revsPerSec*dt;
+  revLevel=Math.max(0,revLevel-28*dt);
+  if(combo>1){
+    comboTimer-=dt;
+    if(comboTimer<=0){combo=1;comboDisplay.classList.remove('active');}
+    else{comboText.textContent='×'+combo.toFixed(1)+' COMBO';comboBarFill.style.width=(comboTimer/COMBO_DECAY*100)+'%';}
+  }
+  var passivePct=revsPerSec>0?Math.min(revsPerSec/(revsPerSec+5)*75,75):0;
+  var targetRev=Math.max(passivePct,revLevel);
+  currentRevDisplay+=(targetRev-currentRevDisplay)*Math.min(dt*7,1);
+  updateTach(currentRevDisplay);
+  var ro=document.getElementById('road-overlay');
+  ro.style.opacity=(currentRevDisplay/100*0.55).toString();
+  ro.style.animationDuration=Math.max(0.1,0.8-currentRevDisplay/160)+'s';
+  scoreEl.textContent=fmt(score);
+  rpsEl.textContent='+'+revsPerSec.toFixed(1)+' revs/sec';
+  updateCards();
+  saveTimer+=dt;
+  if(saveTimer>10){save();saveTimer=0;}
+  requestAnimationFrame(gameLoop);
+}
+
+// Init
+load();calcRPS();buildCards();updateCards();
+scoreEl.textContent=fmt(score);
+updateTach(0);
+setScene(currentScene,false);
+requestAnimationFrame(gameLoop);
+window.addEventListener('beforeunload',save);
+window.addEventListener('pagehide',save);
+</script>
+</body>
+</html>
